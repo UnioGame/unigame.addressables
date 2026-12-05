@@ -1420,13 +1420,15 @@ namespace UniGame.AddressableTools.Runtime
                 var status = state.Status;
                 var cachedTask = state.Task;
 
-                if (status != AddressableLoadStatus.Succeeded)
+                if (status != AddressableLoadStatus.Succeeded && cachedTask != null)
                 {
-                    var taskResult = await cachedTask.Task
+                    await cachedTask.Task
                         .AttachExternalCancellation(token)
                         .SuppressCancellationThrow();
 
-                    if (taskResult.IsCanceled)
+                    // Отказываем, только если отменили этот вызов. Прежнюю загрузку мог отменить её владелец,
+                    // тогда её задача так и останется отменённой, и без перезагрузки ниже ключ не загрузился бы больше никогда.
+                    if (token.IsCancellationRequested)
                         return AddressableLoadResult.CancelledResult;
                 }
 
